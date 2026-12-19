@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swarada TV — Global Free-to-Air Channels</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at top left, #1e293b, #0b1120 65%);
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        /* Full White Day View Theme */
+        body.day-mode {
+            background: #ffffff !important;
+            color: #0f172a !important;
+        }
+        body.day-mode header {
+            background: rgba(255, 255, 255, 0.95) !important;
+            border-color: #e2e8f0 !important;
+        }
+        body.day-mode .theme-card {
+            background: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+            color: #0f172a !important;
+        }
+        body.day-mode .theme-input {
+            background: #ffffff !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+        body.day-mode .theme-btn {
+            background: #ffffff !important;
+            border-color: #cbd5e1 !important;
+            color: #1e293b !important;
+        }
+        body.day-mode .theme-btn:hover {
+            background: #f1f5f9 !important;
+            border-color: #0ea5e9 !important;
+        }
+        body.day-mode .theme-muted {
+            color: #475569 !important;
+        }
+        body.day-mode .channel-item {
+            background: #ffffff !important;
+            border-color: #e2e8f0 !important;
+            color: #0f172a !important;
+        }
+        body.day-mode .channel-item:hover {
+            background: #f0f9ff !important;
+            border-color: #38bdf8 !important;
+        }
+        body.day-mode .channel-item.active-channel {
+            background: #e0f2fe !important;
+            border-color: #0284c7 !important;
+        }
+        body.day-mode .channel-title {
+            color: #0f172a !important;
+        }
+        /* Smooth hover lift */
+        .hover-lift {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .hover-lift:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px -4px rgba(14, 165, 233, 0.25);
+        }
+        /* Custom subtle scrollbar for channel list */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.15);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/75 backdrop-blur-md sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-rose-500 to-orange-500 flex items-center justify-center shadow-lg shadow-rose-500/20 text-lg sm:text-xl shrink-0">
+                    📺
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-bold tracking-tight leading-tight">Swarada TV</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-400 theme-muted hidden sm:block">Watch free public TV channels from around the globe</p>
+                </div>
+            </div>
+
+            <!-- Theme & Brand (next to logo on mobile, right side on desktop) -->
+            <div class="flex items-center gap-2 shrink-0 sm:order-3">
+                <button
+                    id="themeToggleBtn"
+                    title="Toggle Day / Night Mode"
+                    class="theme-btn hover-lift px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
+                >
+                    <span id="themeIcon">☀️</span>
+                    <span id="themeLabel">Day Mode</span>
+                </button>
+                <div class="theme-card hidden xl:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-full border border-slate-700/70 hover:border-emerald-500/50 transition">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Powered by Swarada Private Limited
+                </div>
+            </div>
+
+            <!-- Global Search Bar (Full width on smartphone, centered on desktop) -->
+            <div class="w-full sm:w-auto sm:flex-1 sm:max-w-md sm:order-2 relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🌍</span>
+                <input
+                    id="globalSearchInput"
+                    type="text"
+                    placeholder="Search channels & shows worldwide (press /)..."
+                    class="theme-input w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-full pl-8 pr-8 py-2 text-xs text-slate-100 placeholder-slate-500 outline-none"
+                />
+                <button
+                    id="clearGlobalSearchBtn"
+                    title="Clear search"
+                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs px-1 cursor-pointer"
+                >
+                    ✕
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main id="mainLayout" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+
+        <!-- Left Column: Video Player & Controls (8 cols on lg) -->
+        <section id="playerSection" class="lg:col-span-8 flex flex-col gap-3.5 sm:gap-4">
+            <!-- Video Container -->
+            <div class="relative bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl aspect-video flex items-center justify-center">
+                <video
+                    id="videoPlayer"
+                    controls
+                    autoplay
+                    playsinline
+                    class="w-full h-full object-contain"
+                ></video>
+
+                <!-- Placeholder Overlay (shown before a channel is selected) -->
+                <div id="playerOverlay" class="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-slate-950/95 to-black flex flex-col items-center justify-center text-center p-6">
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-3xl mb-3 sm:mb-4">
+                        🌍
+                    </div>
+                    <h2 class="text-base sm:text-xl font-semibold text-slate-100 mb-1">Welcome to Swarada TV</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 max-w-md">
+                        Choose a country, search shows worldwide, and click any channel to start live streaming.
+                    </p>
+                </div>
+
+                <!-- Loading Spinner Overlay -->
+                <div id="loadingOverlay" class="hidden absolute inset-0 bg-black/70 backdrop-blur-xs flex flex-col items-center justify-center text-center p-4">
+                    <div class="w-10 h-10 border-4 border-slate-600 border-t-sky-400 rounded-full animate-spin mb-3"></div>
+                    <p class="text-sm text-slate-200 font-medium">Connecting to live stream...</p>
+                </div>
+            </div>
+
+            <!-- Now Playing Bar -->
+            <div class="theme-card bg-slate-800/60 border border-slate-700/70 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img
+                            id="nowPlayingLogo"
+                            src=""
+                            alt=""
+                            class="w-full h-full object-contain hidden"
+                            onerror="this.classList.add('hidden'); document.getElementById('nowPlayingFallback').classList.remove('hidden');"
+                        />
+                        <span id="nowPlayingFallback" class="text-lg">📡</span>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span id="liveBadge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40">
+                                ● LIVE
+                            </span>
+                            <h2 id="nowPlayingTitle" class="text-sm sm:text-base font-semibold truncate">
+                                Ready to tune in
+                            </h2>
+                        </div>
+                        <p id="nowPlayingMeta" class="theme-muted text-xs text-slate-400 truncate mt-0.5">
+                            Pick a country & channel from the directory
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+                    <button
+                        id="favBtn"
+                        disabled
+                        title="Save to Favorites"
+                        class="theme-btn hover-lift px-2 sm:px-3 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-700 disabled:opacity-40 text-[11px] sm:text-xs font-medium text-amber-400 transition cursor-pointer disabled:cursor-not-allowed text-center"
+                    >
+                        ☆ Fav
+                    </button>
+                    <button
+                        id="prevBtn"
+                        disabled
+                        title="Previous Channel (Alt + Left)"
+                        class="theme-btn hover-lift px-2 sm:px-3 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-700 disabled:opacity-40 text-[11px] sm:text-xs font-medium text-slate-100 transition cursor-pointer disabled:cursor-not-allowed text-center"
+                    >
+                        ⏮ Prev
+                    </button>
+                    <button
+                        id="nextBtn"
+                        disabled
+                        title="Next Channel (Alt + Right)"
+                        class="theme-btn hover-lift px-2 sm:px-3 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-700 disabled:opacity-40 text-[11px] sm:text-xs font-medium text-slate-100 transition cursor-pointer disabled:cursor-not-allowed text-center"
+                    >
+                        Next ⏭
+                    </button>
+                    <button
+                        id="reloadBtn"
+                        disabled
+                        title="Reload Current Stream"
+                        class="theme-btn hover-lift px-2 sm:px-3.5 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-700 disabled:opacity-40 text-[11px] sm:text-xs font-medium text-slate-100 transition cursor-pointer disabled:cursor-not-allowed text-center"
+                    >
+                        ↻ Reload
+                    </button>
+                </div>
+            </div>
+
+            <!-- Extra Playback & Remote Controls Bar -->
+            <div class="theme-card bg-slate-800/40 border border-slate-800 rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button
+                        id="playPauseBtn"
+                        disabled
+                        class="hover-lift px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:bg-slate-700 disabled:text-slate-500 text-slate-950 font-semibold transition cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        ⏸ Pause
+                    </button>
+                    <button
+                        id="muteBtn"
+                        class="theme-btn hover-lift px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer"
+                    >
+                        🔊 Mute
+                    </button>
+                    <div class="theme-input flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1">
+                        <input
+                            id="volumeSlider"
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.05"
+                            value="0.85"
+                            class="w-20 accent-sky-500 cursor-pointer"
+                        />
+                    </div>
+                    <button
+                        id="backupServerBtn"
+                        disabled
+                        class="theme-btn hover-lift px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-sky-400 transition cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        ⇄ Backup Server
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button
+                        id="theaterBtn"
+                        class="theme-btn hover-lift px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer"
+                    >
+                        ⛶ Theater Mode
+                    </button>
+                    <button
+                        id="pipBtn"
+                        disabled
+                        class="theme-btn hover-lift px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-slate-200 transition cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        ⧉ PiP
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status / Error Message Box -->
+            <div id="statusBanner" class="hidden px-4 py-3 rounded-xl text-xs sm:text-sm border"></div>
+
+            <!-- Quick Shows & Countries -->
+            <div class="theme-card bg-slate-800/40 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="theme-muted text-xs font-medium text-slate-400">Quick Global Shows & Topics:</p>
+                        <p class="theme-muted text-[11px] text-slate-500 hidden sm:block">Shortcuts: / = Search, M = Mute, T = Theater</p>
+                    </div>
+                    <div id="quickTopics" class="flex flex-wrap gap-1.5 sm:gap-2"></div>
+                </div>
+                <div class="border-t border-slate-700/40 pt-3">
+                    <p class="theme-muted text-xs font-medium text-slate-400 mb-2">Quick Countries:</p>
+                    <div id="presetCountries" class="flex flex-wrap gap-1.5 sm:gap-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Channel Directory (4 cols on lg) -->
+        <aside id="directoryAside" class="theme-card lg:col-span-4 flex flex-col bg-slate-800/50 border border-slate-700/70 rounded-2xl overflow-hidden max-h-[60vh] sm:max-h-[75vh] lg:max-h-[calc(100vh-120px)]">
+            <!-- Filter Controls -->
+            <div class="theme-card p-3.5 sm:p-4 border-b border-slate-700/70 bg-slate-900/50 flex flex-col gap-2.5 sm:gap-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="countrySelect" class="theme-muted block text-[11px] font-medium text-slate-400 mb-1">Country</label>
+                        <select
+                            id="countrySelect"
+                            class="theme-input w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-2 text-xs text-slate-100 outline-none"
+                        >
+                            <option value="all">🌍 Loading...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="categorySelect" class="theme-muted block text-[11px] font-medium text-slate-400 mb-1">Category</label>
+                        <select
+                            id="categorySelect"
+                            class="theme-input w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-2 text-xs text-slate-100 outline-none"
+                        >
+                            <option value="all">All Categories</option>
+                            <option value="favorites">⭐ Favorites</option>
+                            <option value="news">📰 News</option>
+                            <option value="sports">⚽ Sports</option>
+                            <option value="movies">🎬 Movies</option>
+                            <option value="music">🎵 Music</option>
+                            <option value="entertainment">🎭 Entertainment</option>
+                            <option value="kids">🧸 Kids & Cartoons</option>
+                            <option value="animation">🎨 Animation</option>
+                            <option value="family">👨‍👩‍👧‍👦 Family</option>
+                            <option value="documentary">🌿 Documentary</option>
+                            <option value="science">🔬 Science</option>
+                            <option value="education">📚 Education</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="relative">
+                    <input
+                        id="searchInput"
+                        type="text"
+                        placeholder="Filter channel name or show..."
+                        class="theme-input w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2 text-xs text-slate-100 placeholder-slate-500 outline-none"
+                    />
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] theme-muted text-slate-400">
+                    <span id="channelCount">Loading channels...</span>
+                    <div class="flex items-center gap-3">
+                        <label class="flex items-center gap-1 cursor-pointer select-none">
+                            <input id="globalScopeToggle" type="checkbox" class="accent-sky-500 rounded" />
+                            <span>All World</span>
+                        </label>
+                        <button id="favoritesOnlyToggle" class="text-amber-400 hover:underline cursor-pointer">
+                            ⭐ <span id="favCountBadge">0</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Channel List -->
+            <div id="channelList" class="flex-1 overflow-y-auto custom-scroll p-2.5 flex flex-col gap-1.5">
+                <div class="p-6 text-center text-xs theme-muted text-slate-400 animate-pulse">
+                    Fetching global TV directory...
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Mobile Footer Brand -->
+    <footer class="xl:hidden text-center py-3 text-[11px] theme-muted text-slate-500 border-t border-slate-800/40">
+        Powered by <span class="font-semibold text-emerald-400">Swarada Private Limited</span>
+    </footer>
+
+    <script>
+        // Public IPTV-Org API endpoints (free, open-source directory of legal public streams)
+        const CHANNELS_API = "https://iptv-org.github.io/api/channels.json";
+        const STREAMS_API = "https://iptv-org.github.io/api/streams.json";
+        const COUNTRIES_API = "https://iptv-org.github.io/api/countries.json";
+
+        const QUICK_PRESETS = [
+            { code: "IN", name: "India", flag: "🇮🇳" },
+            { code: "US", name: "USA", flag: "🇺🇸" },
+            { code: "GB", name: "UK", flag: "🇬🇧" },
+            { code: "JP", name: "Japan", flag: "🇯🇵" },
+            { code: "DE", name: "Germany", flag: "🇩🇪" },
+            { code: "FR", name: "France", flag: "🇫🇷" },
+            { code: "CA", name: "Canada", flag: "🇨🇦" },
+            { code: "AU", name: "Australia", flag: "🇦🇺" },
+            { code: "BR", name: "Brazil", flag: "🇧🇷" },
+            { code: "AE", name: "UAE", flag: "🇦🇪" }
+        ];
+
+        const QUICK_TOPICS = [
+            { label: "📰 News", query: "news" },
+            { label: "🏏 Cricket", query: "cricket" },
+            { label: "⚽ Sports", query: "sports" },
+            { label: "🎬 Movies", query: "movies" },
+            { label: "🎨 Anime", query: "animation" },
+            { label: "🧸 Kids", query: "kids" },
+            { label: "🎵 Music", query: "music" },
+            { label: "🌿 Documentary", query: "documentary" },
+            { label: "🇬🇧 BBC", query: "BBC" },
+            { label: "🇺🇸 CNN", query: "CNN" }
+        ];
+
+        // DOM Elements
+        const videoPlayer = document.getElementById("videoPlayer");
+        const playerOverlay = document.getElementById("playerOverlay");
+        const loadingOverlay = document.getElementById("loadingOverlay");
+        const nowPlayingLogo = document.getElementById("nowPlayingLogo");
+        const nowPlayingFallback = document.getElementById("nowPlayingFallback");
+        const nowPlayingTitle = document.getElementById("nowPlayingTitle");
+        const nowPlayingMeta = document.getElementById("nowPlayingMeta");
+        const liveBadge = document.getElementById("liveBadge");
+        const reloadBtn = document.getElementById("reloadBtn");
+        const favBtn = document.getElementById("favBtn");
+        const prevBtn = document.getElementById("prevBtn");
+        const nextBtn = document.getElementById("nextBtn");
+        const playPauseBtn = document.getElementById("playPauseBtn");
+        const muteBtn = document.getElementById("muteBtn");
+        const volumeSlider = document.getElementById("volumeSlider");
+        const backupServerBtn = document.getElementById("backupServerBtn");
+        const theaterBtn = document.getElementById("theaterBtn");
+        const pipBtn = document.getElementById("pipBtn");
+        const statusBanner = document.getElementById("statusBanner");
+        const playerSection = document.getElementById("playerSection");
+        const directoryAside = document.getElementById("directoryAside");
+
+        const themeToggleBtn = document.getElementById("themeToggleBtn");
+        const themeIcon = document.getElementById("themeIcon");
+        const themeLabel = document.getElementById("themeLabel");
+
+        const globalSearchInput = document.getElementById("globalSearchInput");
+        const clearGlobalSearchBtn = document.getElementById("clearGlobalSearchBtn");
+        const countrySelect = document.getElementById("countrySelect");
+        const categorySelect = document.getElementById("categorySelect");
+        const searchInput = document.getElementById("searchInput");
+        const globalScopeToggle = document.getElementById("globalScopeToggle");
+        const channelList = document.getElementById("channelList");
+        const channelCount = document.getElementById("channelCount");
+        const favoritesOnlyToggle = document.getElementById("favoritesOnlyToggle");
+        const favCountBadge = document.getElementById("favCountBadge");
+        const presetCountries = document.getElementById("presetCountries");
+        const quickTopics = document.getElementById("quickTopics");
+
+        // App State
+        let allChannels = [];
+        let visibleChannels = [];
+        let countryMap = {};
+        let favorites = new Set(JSON.parse(localStorage.getItem("swarada_tv_favs") || "[]"));
+        let currentChannel = null;
+        let currentStreamIndex = 0;
+        let hlsInstance = null;
+        let isTheaterMode = false;
+
+        videoPlayer.volume = parseFloat(volumeSlider.value);
+
+        // Day / Night Theme Toggle
+        function applyTheme(mode) {
+            const isDay = mode === "day";
+            document.body.classList.toggle("day-mode", isDay);
+            themeIcon.textContent = isDay ? "🌙" : "☀️";
+            themeLabel.textContent = isDay ? "Night Mode" : "Day Mode";
+            localStorage.setItem("swarada_tv_theme", mode);
+        }
+
+        themeToggleBtn.addEventListener("click", () => {
+            const isCurrentlyDay = document.body.classList.contains("day-mode");
+            applyTheme(isCurrentlyDay ? "night" : "day");
+        });
+
+        applyTheme(localStorage.getItem("swarada_tv_theme") || "night");
+
+        function showBanner(message, type = "info") {
+            statusBanner.textContent = message;
+            statusBanner.classList.remove("hidden", "bg-red-500/15", "border-red-500/40", "text-red-300", "bg-sky-500/15", "border-sky-500/40", "text-sky-300");
+            if (type === "error") {
+                statusBanner.classList.add("bg-red-500/15", "border-red-500/40", "text-red-300");
+            } else {
+                statusBanner.classList.add("bg-sky-500/15", "border-sky-500/40", "text-sky-300");
+            }
+        }
+
+        function hideBanner() {
+            statusBanner.classList.add("hidden");
+        }
+
+        function saveFavorites() {
+            localStorage.setItem("swarada_tv_favs", JSON.stringify(Array.from(favorites)));
+            updateFavoriteUI();
+        }
+
+        function updateFavoriteUI() {
+            favCountBadge.textContent = favorites.size;
+            if (!currentChannel) {
+                favBtn.disabled = true;
+                favBtn.textContent = "☆ Fav";
+                return;
+            }
+            favBtn.disabled = false;
+            const isFav = favorites.has(currentChannel.id);
+            favBtn.textContent = isFav ? "★ Saved" : "☆ Fav";
+        }
+
+        function updateNavButtons() {
+            const hasList = visibleChannels.length > 0;
+            prevBtn.disabled = !hasList;
+            nextBtn.disabled = !hasList;
+            pipBtn.disabled = !("pictureInPictureEnabled" in document) || !currentChannel;
+        }
+
+        function initPresets() {
+            presetCountries.innerHTML = QUICK_PRESETS.map(p => `
+                <button
+                    data-code="${p.code}"
+                    class="preset-btn theme-btn hover-lift px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-700 border border-slate-700/80 text-[11px] sm:text-xs font-medium text-slate-200 transition flex items-center gap-1.5 cursor-pointer"
+                >
+                    <span>${p.flag}</span>
+                    <span>${p.name}</span>
+                </button>
+            `).join("");
+
+            document.querySelectorAll(".preset-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    countrySelect.value = btn.getAttribute("data-code");
+                    globalScopeToggle.checked = false;
+                    renderChannelList();
+                });
+            });
+
+            quickTopics.innerHTML = QUICK_TOPICS.map(t => `
+                <button
+                    data-query="${t.query}"
+                    class="topic-btn theme-btn hover-lift px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-500/50 text-[11px] sm:text-xs font-medium text-slate-200 transition cursor-pointer"
+                >
+                    ${t.label}
+                </button>
+            `).join("");
+
+            document.querySelectorAll(".topic-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const q = btn.getAttribute("data-query");
+                    globalSearchInput.value = q;
+                    clearGlobalSearchBtn.classList.remove("hidden");
+                    globalScopeToggle.checked = true;
+                    countrySelect.value = "all";
+                    renderChannelList();
+                    directoryAside.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+            });
+        }
+
+        async function loadDirectory() {
+            try {
+                const [countriesRes, channelsRes, streamsRes] = await Promise.all([
+                    fetch(COUNTRIES_API),
+                    fetch(CHANNELS_API),
+                    fetch(STREAMS_API)
+                ]);
+
+                if (!countriesRes.ok || !channelsRes.ok || !streamsRes.ok) {
+                    throw new Error("Failed to reach IPTV-Org API.");
+                }
+
+                const [countries, channels, streams] = await Promise.all([
+                    countriesRes.json(),
+                    channelsRes.json(),
+                    streamsRes.json()
+                ]);
+
+                countryMap = {};
+                for (const c of countries) {
+                    if (c.code) {
+                        countryMap[c.code] = {
+                            name: c.name || c.code,
+                            flag: c.flag || "🌐"
+                        };
+                    }
+                }
+
+                const streamMap = new Map();
+                for (const s of streams) {
+                    if (!s.channel || !s.url) continue;
+                    if (!streamMap.has(s.channel)) {
+                        streamMap.set(s.channel, []);
+                    }
+                    streamMap.get(s.channel).push(s);
+                }
+
+                streamMap.forEach((list) => {
+                    list.sort((a, b) => {
+                        const aHttps = a.url.startsWith("https://") ? 1 : 0;
+                        const bHttps = b.url.startsWith("https://") ? 1 : 0;
+                        return bHttps - aHttps;
+                    });
+                });
+
+                const availableCountryCodes = new Set();
+                allChannels = channels
+                    .filter(ch => !ch.is_nsfw && !ch.closed && streamMap.has(ch.id))
+                    .map(ch => {
+                        const streamList = streamMap.get(ch.id);
+                        availableCountryCodes.add(ch.country);
+                        const countryName = countryMap[ch.country]?.name || ch.country;
+                        const cats = ch.categories || [];
+                        const searchIndex = [
+                            ch.name || "",
+                            ...(ch.alt_names || []),
+                            ch.network || "",
+                            countryName,
+                            ...cats
+                        ].join(" ").toLowerCase();
+
+                        return {
+                            id: ch.id,
+                            name: ch.name,
+                            country: ch.country,
+                            countryName,
+                            flag: countryMap[ch.country]?.flag || "🌐",
+                            logo: ch.logo || "",
+                            categories: cats,
+                            searchIndex,
+                            streams: streamList,
+                            url: streamList[0].url,
+                            quality: streamList[0].quality || ""
+                        };
+                    })
+                    .sort((a, b) => a.name.localeCompare(b.name));
+
+                const sortedCountries = Array.from(availableCountryCodes)
+                    .filter(code => countryMap[code])
+                    .sort((a, b) => countryMap[a].name.localeCompare(countryMap[b].name));
+
+                countrySelect.innerHTML = `<option value="all">🌍 All Countries</option>` +
+                    sortedCountries.map(code => {
+                        const c = countryMap[code];
+                        return `<option value="${code}">${c.flag} ${c.name}</option>`;
+                    }).join("");
+
+                if (availableCountryCodes.has("IN")) {
+                    countrySelect.value = "IN";
+                }
+
+                renderChannelList();
+            } catch (err) {
+                console.error(err);
+                channelList.innerHTML = `
+                    <div class="p-6 text-center text-xs text-red-400">
+                        Could not load the global TV directory. Please check your internet connection and refresh the page.
+                    </div>
+                `;
+                channelCount.textContent = "Error loading";
+                showBanner("Unable to load channels. Please try refreshing.", "error");
+            }
+        }
+
+        function renderChannelList() {
+            const globalQuery = globalSearchInput.value.trim().toLowerCase();
+            const localQuery = searchInput.value.trim().toLowerCase();
+            const activeQuery = globalQuery || localQuery;
+            const searchAllWorld = globalScopeToggle.checked || globalQuery.length > 0;
+
+            const selectedCountry = searchAllWorld ? "all" : countrySelect.value;
+            const selectedCategory = globalQuery.length > 0 ? "all" : categorySelect.value;
+
+            const filtered = allChannels.filter(ch => {
+                if (selectedCountry !== "all" && ch.country !== selectedCountry) return false;
+                if (selectedCategory !== "all") {
+                    if (selectedCategory === "favorites") {
+                        if (!favorites.has(ch.id)) return false;
+                    } else if (selectedCategory === "kids") {
+                        const hasKidsTag = ch.categories.some(c => ["kids", "animation", "family"].includes(c));
+                        if (!hasKidsTag) return false;
+                    } else if (!ch.categories.includes(selectedCategory)) {
+                        return false;
+                    }
+                }
+                if (activeQuery && !ch.searchIndex.includes(activeQuery)) return false;
+                return true;
+            });
+
+            visibleChannels = filtered;
+            updateNavButtons();
+            channelCount.textContent = `${filtered.length} channel${filtered.length === 1 ? "" : "s"}${searchAllWorld && activeQuery ? " worldwide" : " found"}`;
+
+            if (filtered.length === 0) {
+                channelList.innerHTML = `
+                    <div class="p-8 text-center text-xs theme-muted text-slate-400">
+                        <p class="text-2xl mb-2">📺</p>
+                        No channels match your filters.
+                        ${selectedCountry !== "all" ? `
+                            <div class="mt-3">
+                                <button id="searchAllWorldFallback" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs cursor-pointer">
+                                    Search all countries instead
+                                </button>
+                            </div>
+                        ` : ""}
+                    </div>
+                `;
+                const fallbackBtn = document.getElementById("searchAllWorldFallback");
+                if (fallbackBtn) {
+                    fallbackBtn.addEventListener("click", () => {
+                        globalScopeToggle.checked = true;
+                        countrySelect.value = "all";
+                        renderChannelList();
+                    });
+                }
+                return;
+            }
+
+            const displayList = filtered.slice(0, 120);
+            channelList.innerHTML = displayList.map(ch => {
+                const isActive = currentChannel && currentChannel.id === ch.id;
+                const isFav = favorites.has(ch.id);
+                const safeName = ch.name.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                const catLabel = ch.categories.slice(0, 2).join(", ") || "General";
+                return `
+                    <button
+                        data-id="${ch.id}"
+                        class="channel-item hover-lift w-full text-left p-2.5 rounded-xl border transition flex items-center gap-3 cursor-pointer ${
+                            isActive
+                                ? "active-channel bg-sky-500/15 border-sky-500/60"
+                                : "bg-slate-900/60 hover:bg-slate-800 border-transparent hover:border-slate-700"
+                        }"
+                    >
+                        <div class="w-9 h-9 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0 overflow-hidden text-sm">
+                            ${ch.logo
+                                ? `<img src="${ch.logo}" alt="" class="w-full h-full object-contain" loading="lazy" onerror="this.parentElement.textContent='${ch.flag}'" />`
+                                : ch.flag
+                            }
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="channel-title text-xs font-semibold text-slate-100 truncate">${isFav ? "⭐ " : ""}${safeName}</p>
+                            <p class="theme-muted text-[11px] text-slate-400 truncate">${ch.flag} ${ch.countryName} • ${catLabel}</p>
+                        </div>
+                        ${ch.quality ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">${ch.quality}</span>` : ""}
+                    </button>
+                `;
+            }).join("");
+
+            if (filtered.length > 120) {
+                channelList.innerHTML += `
+                    <p class="text-center text-[11px] theme-muted text-slate-500 py-2">
+                        Showing first 120 of ${filtered.length} channels. Use search to narrow down.
+                    </p>
+                `;
+            }
+
+            document.querySelectorAll(".channel-item").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const id = btn.getAttribute("data-id");
+                    const ch = allChannels.find(item => item.id === id);
+                    if (ch) playChannel(ch);
+                });
+            });
+        }
+
+        function playChannel(channel, streamIndex = 0) {
+            hideBanner();
+            currentChannel = channel;
+            currentStreamIndex = streamIndex;
+            playerOverlay.classList.add("hidden");
+            loadingOverlay.classList.remove("hidden");
+            reloadBtn.disabled = false;
+            playPauseBtn.disabled = false;
+            backupServerBtn.disabled = channel.streams.length <= 1;
+            updateFavoriteUI();
+            updateNavButtons();
+
+            const activeStream = channel.streams[streamIndex] || channel.streams[0];
+            const streamUrl = activeStream.url;
+            const totalStreams = channel.streams.length;
+
+            nowPlayingTitle.textContent = channel.name;
+            nowPlayingMeta.textContent = `${channel.flag} ${channel.countryName} • ${channel.categories.join(", ") || "Live TV"}${totalStreams > 1 ? ` • Server ${streamIndex + 1}/${totalStreams}` : ""}`;
+            liveBadge.classList.remove("hidden");
+
+            if (channel.logo) {
+                nowPlayingLogo.src = channel.logo;
+                nowPlayingLogo.classList.remove("hidden");
+                nowPlayingFallback.classList.add("hidden");
+            } else {
+                nowPlayingLogo.classList.add("hidden");
+                nowPlayingFallback.classList.remove("hidden");
+                nowPlayingFallback.textContent = channel.flag;
+            }
+
+            if (hlsInstance) {
+                hlsInstance.destroy();
+                hlsInstance = null;
+            }
+
+            const tryNextStreamOrError = () => {
+                if (currentStreamIndex + 1 < channel.streams.length) {
+                    showBanner(`Server ${currentStreamIndex + 1} unavailable for "${channel.name}". Trying backup server ${currentStreamIndex + 2}...`, "info");
+                    playChannel(channel, currentStreamIndex + 1);
+                } else {
+                    loadingOverlay.classList.add("hidden");
+                    showBanner(`Stream unavailable for "${channel.name}". Try another channel.`, "error");
+                }
+            };
+
+            if (Hls.isSupported()) {
+                hlsInstance = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: true
+                });
+                hlsInstance.loadSource(streamUrl);
+                hlsInstance.attachMedia(videoPlayer);
+
+                hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                    loadingOverlay.classList.add("hidden");
+                    videoPlayer.play().catch(() => {});
+                });
+
+                hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                    if (data.fatal) tryNextStreamOrError();
+                });
+            } else if (videoPlayer.canPlayType("application/vnd.apple.mpegurl")) {
+                videoPlayer.src = streamUrl;
+                videoPlayer.addEventListener("loadedmetadata", () => {
+                    loadingOverlay.classList.add("hidden");
+                    videoPlayer.play().catch(() => {});
+                }, { once: true });
+                videoPlayer.addEventListener("error", () => {
+                    tryNextStreamOrError();
+                }, { once: true });
+            } else {
+                loadingOverlay.classList.add("hidden");
+                showBanner("Your browser does not support HLS live video playback.", "error");
+            }
+
+            renderChannelList();
+        }
+
+        // Event Listeners
+        globalSearchInput.addEventListener("input", () => {
+            clearGlobalSearchBtn.classList.toggle("hidden", globalSearchInput.value.length === 0);
+            renderChannelList();
+        });
+
+        clearGlobalSearchBtn.addEventListener("click", () => {
+            globalSearchInput.value = "";
+            clearGlobalSearchBtn.classList.add("hidden");
+            renderChannelList();
+        });
+
+        countrySelect.addEventListener("change", () => {
+            globalScopeToggle.checked = countrySelect.value === "all";
+            renderChannelList();
+        });
+
+        categorySelect.addEventListener("change", renderChannelList);
+        searchInput.addEventListener("input", renderChannelList);
+        globalScopeToggle.addEventListener("change", renderChannelList);
+
+        reloadBtn.addEventListener("click", () => {
+            if (currentChannel) playChannel(currentChannel, currentStreamIndex);
+        });
+
+        favBtn.addEventListener("click", () => {
+            if (!currentChannel) return;
+            if (favorites.has(currentChannel.id)) {
+                favorites.delete(currentChannel.id);
+            } else {
+                favorites.add(currentChannel.id);
+            }
+            saveFavorites();
+            renderChannelList();
+        });
+
+        favoritesOnlyToggle.addEventListener("click", () => {
+            categorySelect.value = categorySelect.value === "favorites" ? "all" : "favorites";
+            renderChannelList();
+        });
+
+        function stepChannel(delta) {
+            if (visibleChannels.length === 0) return;
+            const currentIdx = currentChannel
+                ? visibleChannels.findIndex(c => c.id === currentChannel.id)
+                : -1;
+            const nextIdx = currentIdx === -1
+                ? 0
+                : (currentIdx + delta + visibleChannels.length) % visibleChannels.length;
+            playChannel(visibleChannels[nextIdx], 0);
+        }
+
+        prevBtn.addEventListener("click", () => stepChannel(-1));
+        nextBtn.addEventListener("click", () => stepChannel(1));
+
+        playPauseBtn.addEventListener("click", () => {
+            if (!currentChannel) return;
+            if (videoPlayer.paused) {
+                videoPlayer.play().catch(() => {});
+            } else {
+                videoPlayer.pause();
+            }
+        });
+
+        videoPlayer.addEventListener("play", () => {
+            playPauseBtn.textContent = "⏸ Pause";
+        });
+        videoPlayer.addEventListener("pause", () => {
+            playPauseBtn.textContent = "▶ Play";
+        });
+
+        muteBtn.addEventListener("click", () => {
+            videoPlayer.muted = !videoPlayer.muted;
+            muteBtn.textContent = videoPlayer.muted ? "🔇 Unmute" : "🔊 Mute";
+        });
+
+        volumeSlider.addEventListener("input", () => {
+            videoPlayer.volume = parseFloat(volumeSlider.value);
+            videoPlayer.muted = videoPlayer.volume === 0;
+            muteBtn.textContent = videoPlayer.muted ? "🔇 Unmute" : "🔊 Mute";
+        });
+
+        backupServerBtn.addEventListener("click", () => {
+            if (!currentChannel || currentChannel.streams.length <= 1) return;
+            const nextServer = (currentStreamIndex + 1) % currentChannel.streams.length;
+            showBanner(`Switching to Server ${nextServer + 1} of ${currentChannel.streams.length} for "${currentChannel.name}"...`, "info");
+            playChannel(currentChannel, nextServer);
+        });
+
+        theaterBtn.addEventListener("click", () => {
+            isTheaterMode = !isTheaterMode;
+            if (isTheaterMode) {
+                playerSection.classList.remove("lg:col-span-8");
+                playerSection.classList.add("lg:col-span-12");
+                directoryAside.classList.add("lg:col-span-12");
+                theaterBtn.textContent = "⛶ Exit Theater";
+            } else {
+                playerSection.classList.remove("lg:col-span-12");
+                playerSection.classList.add("lg:col-span-8");
+                directoryAside.classList.remove("lg:col-span-12");
+                theaterBtn.textContent = "⛶ Theater Mode";
+            }
+        });
+
+        pipBtn.addEventListener("click", async () => {
+            try {
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                } else if (videoPlayer.requestPictureInPicture) {
+                    await videoPlayer.requestPictureInPicture();
+                }
+            } catch (err) {
+                showBanner("Picture-in-Picture is not available for this stream.", "error");
+            }
+        });
+
+        document.addEventListener("keydown", (e) => {
+            const tag = document.activeElement?.tagName;
+            if (e.key === "/" && tag !== "INPUT" && tag !== "SELECT") {
+                e.preventDefault();
+                globalSearchInput.focus();
+                return;
+            }
+            if (tag === "INPUT" || tag === "SELECT") return;
+            if (e.key.toLowerCase() === "m") {
+                muteBtn.click();
+            } else if (e.key.toLowerCase() === "t") {
+                theaterBtn.click();
+            } else if (e.altKey && e.key === "ArrowRight") {
+                e.preventDefault();
+                stepChannel(1);
+            } else if (e.altKey && e.key === "ArrowLeft") {
+                e.preventDefault();
+                stepChannel(-1);
+            }
+        });
+
+        // Start App
+        updateFavoriteUI();
+        initPresets();
+        loadDirectory();
+    </script>
+</body>
+</html>
